@@ -228,3 +228,5 @@ data/processed/
 spark-warehouse/
 checkpoints/
 mlruns/
+mlflow.db
+mlartifacts/
