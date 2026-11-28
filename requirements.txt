@@ -1,0 +1,9 @@
+pyspark==3.5.8
+setuptools<81
+pandas
+pyarrow
+mlflow
+fastapi
+uvicorn
+streamlit
+pytest
