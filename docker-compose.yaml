@@ -1,0 +1,11 @@
+services:
+  spark:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: nyc-ride-demand-spark
+    working_dir: /app
+    volumes:
+      - .:/app
+    command: python tests/test_spark.py
+    restart: "no"
