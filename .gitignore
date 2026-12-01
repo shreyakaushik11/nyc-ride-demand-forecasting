@@ -225,6 +225,8 @@ __marimo__/
 # Project-specific generated files
 data/raw/
 data/processed/
+src/ui
+src/api
 spark-warehouse/
 checkpoints/
 mlruns/
