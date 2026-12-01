@@ -26,7 +26,7 @@ Apache Spark is used for batch ingestion, data cleaning, aggregation, feature en
 - [x] Added project dependencies
 - [x] Added Dockerfile and Docker Compose configuration
 - [x] Verified Spark locally and through Docker
-- [x] Downloaded 23 official HVFHV Parquet files locally
+- [x] Downloaded 24 official HVFHV Parquet files locally
 - [x] Validated the Parquet files before processing
 - [x] Created a multi-month Spark ingestion pipeline
 - [x] Cleaned pickup timestamps and pickup location IDs
