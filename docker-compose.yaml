@@ -1,5 +1,6 @@
 services:
   spark:
+    image: nyc-ride-demand-base:latest
     build:
       context: .
       dockerfile: Dockerfile
@@ -16,6 +17,7 @@ services:
     restart: "no"
 
   mlflow:
+    image: nyc-ride-demand-base:latest
     build:
       context: .
       dockerfile: Dockerfile
