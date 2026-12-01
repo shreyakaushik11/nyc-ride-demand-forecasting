@@ -39,13 +39,13 @@ Apache Spark is used for batch ingestion, data cleaning, aggregation, feature en
 
 ## Current Dataset
 
-The current local dataset contains 23 valid monthly HVFHV Parquet files:
+The current local dataset contains 24 valid monthly HVFHV Parquet files:
 
 - January–March 2024
 - January–December 2025
 - January–September 2026
 
-The files contain approximately 10.84 GB of compressed Parquet data and 49,430,640 valid raw trip records after filtering missing pickup timestamps and pickup locations.
+The files contain approximately 10.84 GB of compressed Parquet data and 494,301,640 valid raw trip records after filtering missing pickup timestamps and pickup locations.
 
 Raw and processed data are stored locally and are not committed to GitHub.
 
@@ -99,7 +99,7 @@ flowchart LR
     C --> D["Hourly Demand Dataset"]
     D --> E["Spark ML Model"]
     E --> F["MLflow Tracking"]
-    F --> G["FastAPI and Streamlit"]
+    E --> G["FastAPI and Streamlit"]
 ```
 
 ## Output Schema
@@ -234,7 +234,7 @@ The experiment tracks:
 - [ ] Document final results, limitations, and future work
 - [ ] Prepare the final presentation and live demonstration
 
-## Proposed Team Responsibilities
+## Team Responsibilities
 
 ### Data Ingestion and Processing
 
