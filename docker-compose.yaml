@@ -42,5 +42,62 @@ services:
       - /mlflow/mlartifacts
     restart: unless-stopped
 
+  fastapi:
+    image: nyc-ride-demand-base:latest
+    container_name: nyc-ride-fastapi
+    hostname: fastapi
+    working_dir: /app
+    volumes:
+      - .:/app
+    environment:
+      SPARK_LOCAL_IP: "127.0.0.1"
+    ports:
+      - "8000:8000"
+    command:
+      - python
+      - -m
+      - uvicorn
+      - src.deployment.main:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5)"
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    restart: unless-stopped
+
+  streamlit:
+    image: nyc-ride-demand-base:latest
+    container_name: nyc-ride-streamlit
+    working_dir: /app
+    volumes:
+      - .:/app
+    ports:
+      - "8501:8501"
+    environment:
+      API_URL: http://fastapi:8000
+    depends_on:
+      fastapi:
+        condition: service_healthy
+    command:
+      - python
+      - -m
+      - streamlit
+      - run
+      - src/deployment/streamlit_app.py
+      - --server.address
+      - 0.0.0.0
+      - --server.port
+      - "8501"
+    restart: unless-stopped
+
 volumes:
   mlflow_data:

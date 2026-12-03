@@ -27,6 +27,7 @@ spark = (
     SparkSession.builder
     .appName("NYCRideDemandLinearRegressionBaseline")
     .master("local[*]")
+    .config("spark.sql.session.timeZone", "America/New_York")
     .config("spark.sql.shuffle.partitions", "8")
     .getOrCreate()
 )
