@@ -1,3 +1,4 @@
+
 from pathlib import Path
 
 from pyspark.sql import SparkSession
@@ -6,7 +7,10 @@ from pyspark.sql import functions as F
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 RAW_DIR = PROJECT_ROOT / "data" / "raw"
-OUTPUT_DIR = PROJECT_ROOT / "data" / "processed" / "demand"
+
+# Keep batched results separate from the original demand dataset
+TEMP_DIR = PROJECT_ROOT / "data" / "processed" / "demand_batched_temp"
+OUTPUT_DIR = PROJECT_ROOT / "data" / "processed" / "demand_batched"
 
 
 def create_spark_session():
@@ -54,13 +58,43 @@ def process_one_file(spark, input_file, write_mode):
         )
     )
 
-    demand.write.mode(write_mode).parquet(str(OUTPUT_DIR))
+    # Save intermediate monthly aggregation results
+    demand.write.mode(write_mode).parquet(str(TEMP_DIR))
+
     print(f"Finished: {input_file.name}")
 
 
-def main():
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+def finalize_aggregation(spark):
+    print("Combining aggregated results across all monthly files...")
 
+    monthly_demand = spark.read.parquet(str(TEMP_DIR))
+
+    # Combine overlapping hourly demand records across files
+    final_demand = (
+        monthly_demand
+        .groupBy("pickup_hour", "pickup_location_id")
+        .agg(F.sum("trip_count").alias("trip_count"))
+        .select(
+            "pickup_hour",
+            "pickup_location_id",
+            "trip_count",
+        )
+    )
+
+    # Save the final batched demand dataset
+    final_demand.write.mode("overwrite").parquet(str(OUTPUT_DIR))
+
+    saved_demand = spark.read.parquet(str(OUTPUT_DIR))
+
+    print(f"Aggregated demand rows: {saved_demand.count()}")
+
+    saved_demand.printSchema()
+    saved_demand.show(20, truncate=False)
+
+    print(f"Demand data saved to: {OUTPUT_DIR}")
+
+
+def main():
     input_files = sorted(RAW_DIR.glob("*.parquet"))
 
     if not input_files:
@@ -76,9 +110,15 @@ def main():
     try:
         for index, input_file in enumerate(input_files):
             write_mode = "overwrite" if index == 0 else "append"
-            process_one_file(spark, input_file, write_mode)
 
-        print(f"Demand data saved to: {OUTPUT_DIR}")
+            process_one_file(
+                spark,
+                input_file,
+                write_mode,
+            )
+
+        # Perform final aggregation across all monthly results
+        finalize_aggregation(spark)
 
     finally:
         spark.stop()

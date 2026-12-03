@@ -1,5 +1,6 @@
 from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
@@ -59,16 +60,30 @@ def health_check():
     response_model=PredictionResponse,
 )
 def predict_demand(request: PredictionRequest):
-    if request.pickup_location_id < 1:
+
+    # Validate the NYC TLC pickup location ID
+    if not 1 <= request.pickup_location_id <= 265:
         raise HTTPException(
             status_code=400,
-            detail="pickup_location_id must be positive.",
+            detail="pickup_location_id must be between 1 and 265.",
+        )
+
+    # Interpret timestamps without a timezone as New York local time
+    pickup_datetime = request.pickup_hour
+
+    if pickup_datetime.tzinfo is None:
+        pickup_datetime = pickup_datetime.replace(
+            tzinfo=ZoneInfo("America/New_York")
+        )
+    else:
+        pickup_datetime = pickup_datetime.astimezone(
+            ZoneInfo("America/New_York")
         )
 
     input_df = spark.createDataFrame(
         [
             (
-                request.pickup_hour,
+                pickup_datetime,
                 request.pickup_location_id,
             )
         ],
@@ -78,6 +93,7 @@ def predict_demand(request: PredictionRequest):
         ],
     )
 
+    # Generate the same features used during model training
     model_input = (
         input_df
         .withColumn(
@@ -110,13 +126,14 @@ def predict_demand(request: PredictionRequest):
             .first()
         )
 
+        # Predicted ride demand cannot be negative
         predicted_value = max(
             0.0,
             float(prediction_row["prediction"]),
         )
 
         return PredictionResponse(
-            pickup_hour=request.pickup_hour,
+            pickup_hour=pickup_datetime,
             pickup_location_id=request.pickup_location_id,
             predicted_trip_count=predicted_value,
         )

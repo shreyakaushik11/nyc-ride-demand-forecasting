@@ -6,4 +6,7 @@ __pycache__
 mlflow.db
 mlartifacts/
 mlruns/
-data/raw
+data/raw/
+data/processed/
+spark-warehouse/
+checkpoints/
